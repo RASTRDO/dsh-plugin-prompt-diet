@@ -301,16 +301,45 @@ export function apply(ctx: DshHostContext, options: ApplyOptions = {}): PromptDi
           notifyUpdated('capture-committed')
         }
 
-        if (matched && Array.isArray(options.messages) && typeof this?.stream === 'function') {
-          const { keptMessages } = processPreStepInjections(
-            options.messages,
-            matched.promptRules,
-            new Set(cfg.knownBlocks),
-          )
-          if (keptMessages.length !== options.messages.length) {
+        if (matched && typeof this?.stream === 'function') {
+          let changed = false
+          let nextMessages = options.messages
+          if (Array.isArray(options.messages)) {
+            const { keptMessages } = processPreStepInjections(
+              options.messages,
+              matched.promptRules,
+              new Set(cfg.knownBlocks),
+            )
+            if (keptMessages.length !== options.messages.length) {
+              nextMessages = keptMessages
+              changed = true
+            }
+          }
+
+          let nextTools = options.tools
+          if (Array.isArray(options.tools) && options.tools.length > 0) {
+            if (matched.toolRules.disableAllTools) {
+              nextTools = undefined
+              changed = true
+            } else if (matched.toolRules.disabledTools.length > 0) {
+              const disabledSet = new Set(matched.toolRules.disabledTools)
+              const filteredTools = options.tools.filter(t => !disabledSet.has(t.name))
+              if (filteredTools.length !== options.tools.length) {
+                nextTools = filteredTools.length > 0 ? filteredTools : undefined
+                changed = true
+              }
+            }
+          }
+
+          if (changed) {
             const cleanedOptions: DshGenerateOptionsLike = {
               ...options,
-              messages: keptMessages,
+              ...(nextMessages !== undefined ? { messages: nextMessages } : {}),
+            }
+            if (nextTools === undefined) {
+              delete cleanedOptions.tools
+            } else {
+              cleanedOptions.tools = nextTools
             }
             filteredStreamRequests.add(cleanedOptions)
             recordCommit(cleanedOptions)

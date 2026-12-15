@@ -484,5 +484,77 @@ describe('8. Three-tier DSH version compatibility probe & token estimator', () =
         const groupHistInfo = resolveGlossaryMeta('qq_group_history');
         assert.equal(Boolean(groupHistInfo.isCustom), false);
     });
+    it('18. llm/stream safety gate strips leaked scoped tools (e.g. dsh-onebot-qq) under disableAllTools and selective disabledTools', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'prompt-diet-stream-tools-'));
+        try {
+            const listeners = new Map();
+            const ctx = {
+                on(event, listener) {
+                    const list = listeners.get(event) ?? [];
+                    list.push(listener);
+                    listeners.set(event, list);
+                    return () => { };
+                },
+                systemPrompt: {},
+                tools: { getAll: () => [], restrict: () => () => { } },
+                llm: {},
+            };
+            const rt = apply(ctx, { configPath: join(dir, 'rules.json') });
+            const qqCwd = 'C:\\Users\\Administrator\\.dsh\\qq-workspace';
+            const agent = {
+                id: 'sess-qq-1',
+                session: { id: 'sess-qq-1', header: { cwd: qqCwd } },
+                ctx: { tools: { restrict: () => () => { } } },
+            };
+            for (const fn of listeners.get('agent/created') ?? [])
+                fn({ agent });
+            const profile = createProfileFromIdentity({
+                origin: 'main',
+                cwd: qqCwd,
+            }, 'QQ Chat');
+            profile.toolRules.disableAllTools = true;
+            rt.store.update(c => ({ ...c, profiles: [profile] }));
+            const leakedTools = [
+                { name: 'qq_send_text', description: 'send text' },
+                { name: 'qq_send_image', description: 'send image' },
+                { name: 'qq_group_history', description: 'group history' },
+            ];
+            const streamListener = (listeners.get('llm/stream') ?? [])[0];
+            assert.ok(streamListener, 'llm/stream listener must be registered');
+            // Case 1: disableAllTools = true -> tools must be completely omitted (undefined, not [])
+            let dispatchedOpts = null;
+            const mockLlm = {
+                stream(opts) {
+                    dispatchedOpts = opts;
+                    return (async function* () { })();
+                },
+            };
+            streamListener.call(mockLlm, {
+                sessionId: 'sess-qq-1',
+                messages: [{ role: 'user', source: { kind: 'plugin:dsh-onebot' }, content: 'hi' }],
+                tools: leakedTools,
+            }, () => (async function* () { })());
+            assert.ok(dispatchedOpts, 'should re-dispatch cleaned options');
+            assert.equal(dispatchedOpts.tools, undefined);
+            // Case 2: disableAllTools = false, disabledTools = ['qq_send_image']
+            rt.store.update(c => ({
+                ...c,
+                profiles: c.profiles.map(p => p.id === profile.id
+                    ? { ...p, toolRules: { disableAllTools: false, disabledTools: ['qq_send_image'] } }
+                    : p),
+            }));
+            dispatchedOpts = null;
+            streamListener.call(mockLlm, {
+                sessionId: 'sess-qq-1',
+                messages: [{ role: 'user', source: { kind: 'plugin:dsh-onebot' }, content: 'hi2' }],
+                tools: leakedTools,
+            }, () => (async function* () { })());
+            assert.ok(dispatchedOpts, 'should re-dispatch filtered tools');
+            assert.deepEqual((dispatchedOpts.tools ?? []).map(t => t.name), ['qq_send_text', 'qq_group_history']);
+        }
+        finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
 });
 //# sourceMappingURL=core.test.js.map
