@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "profiles": [
+    {
+      "name": "纯聊天 Flash 极简瘦身方案（一键抄作业）",
+      "promptRules": {
+        "protectedNames": [],
+        "disabledSections": [
+          "deployment:persona-prefix",
+          "deployment:persona-suffix",
+          "tools:sdk",
+          "tools:ptc-only",
+          "plan:policy",
+          "plan:status",
+          "team:policy",
+          "ui:deliverable-file-references",
+          "context:file-reference",
+          "mcp-resource-servers",
+          "harness:source",
+          "tool:pwsh",
+          "tool:read",
+          "tool:write",
+          "tool:edit",
+          "tool:apply_patch",
+          "tool:glob",
+          "tool:grep",
+          "tool:jobs",
+          "tool:web_search",
+          "tool:web_fetch",
+          "tool:goal",
+          "tool:schedule",
+          "tool:subagent"
+        ],
+        "disabledContexts": [
+          "working-directory:current",
+          "sandbox:policy",
+          "approval:policy",
+          "subagent:identity",
+          "harness:source",
+          "app:web-surface",
+          "tool:subagent:depth",
+          "tool:subagent_fork:depth"
+        ],
+        "disabledInjections": [
+          "skill-catalog",
+          "time-context",
+          "agent-instructions",
+          "tmux-context"
+        ],
+        "localExcisions": []
+      },
+      "toolRules": {
+        "disableAllTools": true,
+        "disabledTools": []
+      }
+    }
+  ]
+}
