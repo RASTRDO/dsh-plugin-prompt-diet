@@ -153,7 +153,9 @@ export function extractMessageText(message) {
 }
 /**
  * Determine whether a message is a framework context injection (NEVER a real human user message).
- * Ironclad safety rule: any message with `source.kind === 'user'` or missing `source.kind` is NEVER treated as an injection.
+ * Ironclad safety rule: any message with `source.kind === 'user'`, `source.kind.startsWith('plugin:')`
+ * (real human messages delivered by channel plugins such as `plugin:dsh-onebot`), or missing `source.kind`
+ * is NEVER treated as an injection.
  */
 export function getInjectionSourceKind(message) {
     if (!message || typeof message !== 'object')
@@ -165,7 +167,7 @@ export function getInjectionSourceKind(message) {
     if (!source || typeof source !== 'object')
         return null;
     const kind = source.kind;
-    if (typeof kind !== 'string' || kind.length === 0 || kind === 'user')
+    if (typeof kind !== 'string' || kind.length === 0 || kind === 'user' || kind.startsWith('plugin:'))
         return null;
     return kind;
 }

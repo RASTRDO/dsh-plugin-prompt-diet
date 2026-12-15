@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
+import { getInjectionSourceKind } from '../src/prompt-pruner.js'
+import { resolveGlossaryMeta } from '../src/glossary.js'
 import {
   apply,
   ConfigStore,
@@ -540,5 +542,54 @@ describe('8. Three-tier DSH version compatibility probe & token estimator', () =
     assert.equal(estimateTokens(''), 0)
     assert.ok(estimateTokens('浣犲ソ涓栫晫锛岃繖鏄竴娈垫祴璇曚腑鏂囨彁绀鸿瘝') > 5)
     assert.ok(estimateTokens('Hello world, this is an English system prompt.') > 5)
+  })
+
+  it('17. Third-party channel plugin:* user messages are NEVER classified or pruned as injections, and dsh-onebot-qq glossary hits', () => {
+    const qqUserMsg = {
+      role: 'user',
+      source: { kind: 'plugin:dsh-onebot' },
+      content: [{ type: 'text', text: '在吗，帮我看看今天天气' }],
+    }
+    const skillCatalogMsg = {
+      role: 'user',
+      source: { kind: 'skill-catalog', form: 'catalog' },
+      content: [{ type: 'text', text: '<system-reminder>skill catalog...</system-reminder>' }],
+    }
+
+    assert.equal(getInjectionSourceKind(qqUserMsg), null)
+    assert.equal(getInjectionSourceKind(skillCatalogMsg), 'skill-catalog')
+
+    const res = processPreStepInjections(
+      [qqUserMsg, skillCatalogMsg],
+      {
+        disabledSections: [],
+        disabledContexts: [],
+        disabledInjections: ['plugin:dsh-onebot', 'skill-catalog'],
+        protectedNames: [],
+        localExcisions: [],
+      },
+      new Set(),
+    )
+
+    assert.equal(res.keptMessages.length, 1)
+    assert.equal(res.keptMessages[0], qqUserMsg)
+    assert.equal(res.blocks.length, 1)
+    assert.equal(res.blocks[0]?.name, 'skill-catalog')
+
+    const channelInfo = resolveGlossaryMeta('channel:dsh-onebot')
+    assert.equal(Boolean(channelInfo.isCustom), false)
+    assert.equal(channelInfo.advice, 'keep')
+    assert.ok(channelInfo.title.includes('QQ'))
+
+    const sendTextInfo = resolveGlossaryMeta('qq_send_text')
+    assert.equal(Boolean(sendTextInfo.isCustom), false)
+    assert.equal(sendTextInfo.advice, 'keep')
+
+    const sendImgInfo = resolveGlossaryMeta('qq_send_image')
+    assert.equal(Boolean(sendImgInfo.isCustom), false)
+    assert.equal(sendImgInfo.advice, 'optional')
+
+    const groupHistInfo = resolveGlossaryMeta('qq_group_history')
+    assert.equal(Boolean(groupHistInfo.isCustom), false)
   })
 })

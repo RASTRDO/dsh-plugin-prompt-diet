@@ -207,6 +207,57 @@ export const BUILTIN_GLOSSARY = {
         description: 'DSH 后台自动为新对话起标题的辅助模型请求。',
         advice: 'optional',
     },
+    // --- Third-Party Channel Plugins (dsh-onebot-qq) ---
+    'channel:dsh-onebot': {
+        title: 'QQ 通道人设与平台规范',
+        description: 'dsh-onebot-qq 注入的私聊/群聊设定、记忆文件与 QQ 回复规范（通道核心，请谨慎关闭）。',
+        advice: 'keep',
+    },
+    'qq_send_text': {
+        title: 'QQ 发送纯文本消息',
+        description: '向当前或指定 QQ 私聊/群聊发送纯文本回复（通道核心，请谨慎关闭）。',
+        advice: 'keep',
+    },
+    'qq_send_segments': {
+        title: 'QQ 分条发送消息',
+        description: '按自然对话节奏把回复拆成多条短消息依次发往 QQ（通道核心，按需保留）。',
+        advice: 'keep',
+    },
+    'qq_send_image': {
+        title: 'QQ 发送图片',
+        description: '向 QQ 会话发送本地图片或网络图片链接，最多 9 张（通道核心，按需保留）。',
+        advice: 'optional',
+    },
+    'qq_send_voice': {
+        title: 'QQ 发送语音',
+        description: '向 QQ 会话发送本地或网络语音文件（通道核心，按需开启）。',
+        advice: 'optional',
+    },
+    'qq_send_video': {
+        title: 'QQ 发送视频',
+        description: '向 QQ 会话发送本地或网络短视频文件（通道核心，按需开启）。',
+        advice: 'optional',
+    },
+    'qq_send_file': {
+        title: 'QQ 发送文件',
+        description: '向 QQ 私聊或群聊上传并发送本地文件（通道核心，按需开启）。',
+        advice: 'optional',
+    },
+    'qq_send_forward': {
+        title: 'QQ 发送合并转发记录',
+        description: '将多条消息打包为 QQ 合并转发卡片发送（通道核心，按需开启）。',
+        advice: 'optional',
+    },
+    'qq_napcat_api': {
+        title: 'QQ NapCat 扩展接口',
+        description: '调用白名单内的 OneBot / NapCat 扩展能力（如群管、戳一戳等，通道核心，按需开启）。',
+        advice: 'optional',
+    },
+    'qq_group_history': {
+        title: '读取 QQ 群聊历史消息',
+        description: '拉取当前或指定 QQ 群的近期聊天记录供模型参考上下文（通道核心，按需保留）。',
+        advice: 'optional',
+    },
     // --- Built-in Tools ---
     'run_code': {
         title: 'PTC 统一代码执行入口',

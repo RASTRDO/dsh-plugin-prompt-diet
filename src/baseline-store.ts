@@ -54,9 +54,11 @@ export class BaselineStore {
     const existing = this.map.get(profileId)
     const blockMap = new Map<string, ProfileBaselineBlock>()
     for (const b of existing?.blocks ?? []) {
+      if (b.kind === 'injection' && b.name.startsWith('plugin:')) continue
       blockMap.set(`${b.kind}:${b.name}`, b)
     }
     for (const b of capture.blocks) {
+      if (b.kind === 'injection' && b.name.startsWith('plugin:')) continue
       blockMap.set(`${b.kind}:${b.name}`, {
         kind: b.kind,
         name: b.name,
@@ -102,7 +104,9 @@ export class BaselineStore {
       }
       for (const [pid, val] of Object.entries(parsed as Record<string, unknown>)) {
         if (val && typeof val === 'object' && Array.isArray((val as ProfileBaselineSnapshot).blocks)) {
-          this.map.set(pid, val as ProfileBaselineSnapshot)
+          const snap = val as ProfileBaselineSnapshot
+          snap.blocks = snap.blocks.filter(b => !(b.kind === 'injection' && b.name.startsWith('plugin:')))
+          this.map.set(pid, snap)
         }
       }
     } catch (err) {
